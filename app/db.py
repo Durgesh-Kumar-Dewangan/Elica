@@ -1,10 +1,12 @@
 import os
 from sqlalchemy import create_engine, Column, String, Integer, JSON, DateTime, func
+from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 from sqlalchemy.orm import declarative_base, sessionmaker
-URL = os.getenv("DATABASE_URL") or os.getenv("ERP_DB", "sqlite:///erp.db")   # Supabase/Postgres or SQLite
+URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or os.getenv("POSTGRES_URL_NON_POOLING") or os.getenv("ERP_DB", "sqlite:///erp.db")   # Supabase/Postgres or SQLite
 if URL.startswith("postgres://"): URL = URL.replace("postgres://", "postgresql+psycopg2://", 1)
 elif URL.startswith("postgresql://"): URL = URL.replace("postgresql://", "postgresql+psycopg2://", 1)
+if URL.startswith("postgresql+psycopg2://"): URL = make_url(URL).difference_update_query(["supa"]).render_as_string(hide_password=False)   # Supabase pooler adds `supa`, which libpq rejects
 ON_VERCEL = bool(os.getenv("VERCEL"))
 if ON_VERCEL and URL.startswith("sqlite"): URL = "sqlite:////tmp/erp.db"   # serverless FS is read-only except /tmp (ephemeral!): set DATABASE_URL
 engine = create_engine(URL, pool_pre_ping=True, **({"poolclass": NullPool} if ON_VERCEL and not URL.startswith("sqlite") else {}), connect_args={"check_same_thread": False} if URL.startswith("sqlite") else {})
