@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
+from sqlalchemy.exc import IntegrityError
 from app.db import Session, Component, Edge, Snapshot, Finding, Task, Audit, User
 from app.core import auth
 from app.services import engine as eng, synthetic, reporting
@@ -16,6 +17,19 @@ def login(p: LoginIn):
         u = db.get(User, p.username)
         if not u or not auth.check_pw(p.password, u.pw_hash): raise HTTPException(401, "bad credentials")
         return {"token": auth.make_token(u.username, u.role), "role": u.role}
+
+class RegisterIn(BaseModel):
+    username: str; password: str
+@router.post("/api/v1/auth/register")
+def register(p: RegisterIn):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{3,32}", p.username): raise HTTPException(422, "username must be 3-32 characters: letters, numbers, dot, dash or underscore")
+    if not 8 <= len(p.password) <= 256: raise HTTPException(422, "password must be 8-256 characters")
+    with Session() as db:
+        if db.get(User, p.username): raise HTTPException(409, "username is taken")
+        db.add(User(username=p.username, pw_hash=auth.hash_pw(p.password), role="viewer")); log(db, f"user {p.username} self-registered as viewer")
+        try: db.commit()
+        except IntegrityError: db.rollback(); raise HTTPException(409, "username is taken")
+    return {"token": auth.make_token(p.username, "viewer"), "role": "viewer"}
 
 @router.post("/api/v1/auth/users")
 def mk_user(p: UserIn):

@@ -3,7 +3,7 @@ import base64, hashlib, hmac, json, os, re, time
 from fastapi import HTTPException, Request
 from ..db import Session, User
 RANK = {"viewer": 1, "analyst": 2, "admin": 3}
-OPEN = {"/api/v1/health", "/api/v1/auth/login"}
+OPEN = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/register"}
 def is_prod(): return bool(os.getenv("VERCEL") or os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("RAILWAY_PROJECT_ID") or os.getenv("REQUIRE_SECRETS") == "1")
 def _secret():
     k = os.getenv("SECRET_KEY")
