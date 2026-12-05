@@ -1,0 +1,15 @@
+# Progress
+- [x] Discovery (JSON/CSV import, validation, duplicates) · [x] Dependency graph, cycles, impact · [x] Drift rules + expected-diff filtering
+- [x] AI: explain, checklist, grounded Q&A (Ollama path tested with a mock; no live Ollama run) · [x] 7 report kinds x JSON/CSV/PDF
+- [x] Remediation approve/apply/verify (simulator only) · [x] Auth + roles · [x] Alembic migration · [x] Docker files (not built here)
+- [x] Postgres/Supabase config (not tested against a live server) · [x] Structured logging, optional OpenTelemetry (untested)
+- [x] Router/schema/repository/service split · [x] 16 pytest tests · [x] perf script · [x] Seed: 15 components, 25 edges, 22 dev->prod drifts, 1 cycle
+- [ ] Not built: FAISS/semantic search (no measurable value on a small structured landscape), separate impact-assessment and component-version tables, per-record audit of imported snapshot history
+- [x] Deploy: Railway (Dockerfile, $PORT, migrations on start) and Vercel (index.py entrypoint, NullPool, /tmp fallback). Not deployed to the real platforms from here.
+- [x] LLM providers: Groq, Gemini, Ollama (request shapes tested with mocks; no live key available here)
+- [x] ELICA rebrand + role-based dashboard UI (login, dashboard, landscape, findings, remediation, Ask ELICA, reports, data & users)
+- [x] Full test pass: 20 pytest + 27 browser checks (3 roles, mobile)
+- [x] Lime dark/light theme (toggle persisted), icon rail, dark node canvas; 31 browser checks
+- [x] BYOK (UI, per-request, never stored), editable drift rules, password change, Supabase/Postgres verified on a real Postgres, smoke script, Settings page. 28 pytest + 31 + 15 browser checks
+- [x] Hardening: input validation, slash ids, request limits, health with DB check, production secret guards, whole-word Q&A matching. 34 pytest
+- [x] Map now shows components of any kind (extra columns). Verified: 34 pytest, real-Postgres pytest, alembic, Vercel-style and Railway/Docker-style starts with smoke tests, 31+15 browser checks, script-injection probe

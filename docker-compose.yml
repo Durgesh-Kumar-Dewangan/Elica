@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: erp, POSTGRES_PASSWORD: erp, POSTGRES_DB: erp}
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U erp"], interval: 3s, retries: 20}
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://erp:erp@db:5432/erp
+      SECRET_KEY: change-me
+      ADMIN_PASSWORD: change-me-too
+    depends_on: {db: {condition: service_healthy}}

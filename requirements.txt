@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+sqlalchemy
+networkx
+pydantic
+pytest
+httpx
+psycopg2-binary
+alembic
+reportlab
+# optional tracing: opentelemetry-instrumentation-fastapi opentelemetry-exporter-otlp

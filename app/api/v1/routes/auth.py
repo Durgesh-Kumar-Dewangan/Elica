@@ -1,0 +1,43 @@
+import csv, io, json, os, re, urllib.request
+from typing import Any
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import Response
+from pydantic import BaseModel
+from app.db import Session, Component, Edge, Snapshot, Finding, Task, Audit, User
+from app.core import auth
+from app.services import engine as eng, synthetic, reporting
+from app.schemas import *
+from app.repositories import row, log, graph
+router = APIRouter()
+
+@router.post("/api/v1/auth/login")
+def login(p: LoginIn):
+    with Session() as db:
+        u = db.get(User, p.username)
+        if not u or not auth.check_pw(p.password, u.pw_hash): raise HTTPException(401, "bad credentials")
+        return {"token": auth.make_token(u.username, u.role), "role": u.role}
+
+@router.post("/api/v1/auth/users")
+def mk_user(p: UserIn):
+    if p.role not in auth.RANK: raise HTTPException(422, f"role must be one of {list(auth.RANK)}")
+    with Session() as db:
+        if db.get(User, p.username): raise HTTPException(409, "user exists")
+        db.add(User(username=p.username, pw_hash=auth.hash_pw(p.password), role=p.role)); log(db, f"user {p.username} ({p.role}) created"); db.commit()
+    return {"username": p.username, "role": p.role}
+
+@router.get("/api/v1/auth/users")
+def list_users():
+    with Session() as db: return [{"username": u.username, "role": u.role} for u in db.query(User)]
+
+
+class PwIn(BaseModel):
+    old: str; new: str
+@router.post("/api/v1/auth/password")
+def chpw(p: PwIn, request: Request):
+    d = auth.current(request)
+    if len(p.new) < 8: raise HTTPException(422, "new password must be at least 8 characters")
+    with Session() as db:
+        u = db.get(User, d["u"])
+        if not u or not auth.check_pw(p.old, u.pw_hash): raise HTTPException(403, "current password is wrong")
+        u.pw_hash = auth.hash_pw(p.new); log(db, f"password changed for {u.username}"); db.commit()
+    return {"ok": True}
