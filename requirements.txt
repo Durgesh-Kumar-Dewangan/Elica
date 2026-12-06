@@ -6,6 +6,7 @@ pydantic
 pytest
 httpx
 psycopg2-binary
+cryptography
 alembic
 reportlab
 # optional tracing: opentelemetry-instrumentation-fastapi opentelemetry-exporter-otlp

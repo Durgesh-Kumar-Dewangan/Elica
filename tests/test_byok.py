@@ -44,10 +44,10 @@ def test_test_endpoint_reports_expired_key_without_echo(monkeypatch):
     assert r.json()["ok"] is False and "expired" in r.json()["error"] and "badbadbad1" not in r.text
     assert c.post(f"{P}/analysis/test").json()["ok"] is False   # nothing configured
 def test_viewer_can_use_ai_helpers_and_status():
-    c.post(f"{P}/auth/users", json={"username": "vw", "password": "p", "role": "viewer"}); v = client("vw", "p")
+    c.post(f"{P}/auth/users", json={"username": "viewer2", "email": "viewer2@example.com", "password": "p", "role": "viewer"}); v = client("viewer2", "p")
     assert v.post(f"{P}/analysis/explain/F-dev-prod-pay-timeout_s").status_code == 200 and v.get(f"{P}/analysis/status").json()["db"] in ("sqlite", "postgresql")
 def test_password_change_and_rules_admin_only():
-    c.post(f"{P}/auth/users", json={"username": "pw1", "password": "oldpass12", "role": "viewer"}); u = client("pw1", "oldpass12")
+    c.post(f"{P}/auth/users", json={"username": "pw1", "email": "pw1@example.com", "password": "oldpass12", "role": "viewer"}); u = client("pw1", "oldpass12")
     assert u.post(f"{P}/auth/password", json={"old": "nope", "new": "newpass123"}).status_code == 403 and u.post(f"{P}/auth/password", json={"old": "oldpass12", "new": "short"}).status_code == 422
     assert u.post(f"{P}/auth/password", json={"old": "oldpass12", "new": "newpass123"}).status_code == 200
     assert TestClient(app).post(f"{P}/auth/login", json={"username": "pw1", "password": "newpass123"}).status_code == 200

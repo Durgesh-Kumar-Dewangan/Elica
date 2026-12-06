@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from app.db import Session, Profile
-from app.core import auth, supabase_auth
+from app.core import auth, supabase_auth, secrets as byok_crypto
 from app.repositories import log
 
 router = APIRouter()
@@ -25,7 +25,7 @@ class ByokBody(BaseModel):
     provider: str; key: str; model: str = ""
 
 def _view(p: Profile) -> dict:
-    byok = {"provider": p.byok_provider, "model": p.byok_model, "key_hint": "..." + p.byok_key[-4:]} if p.byok_key else None
+    byok = {"provider": p.byok_provider, "model": p.byok_model, "key_hint": "..." + byok_crypto.decrypt(p.byok_key)[-4:]} if p.byok_key else None
     return {"username": p.username, "email": p.email, "role": p.role, "display_name": p.display_name or "", "byok": byok}
 
 def _signed_in(token: str, role: str, username: str) -> dict:
@@ -113,7 +113,7 @@ def save_byok(b: ByokBody, request: Request):
     if not (8 <= len(key) <= 400) or re.search(r"\s", key): raise HTTPException(422, "the API key looks invalid")
     if model and (not re.fullmatch(r"[\w./:\-]{1,64}", model) or ".." in model): raise HTTPException(422, "the model name looks invalid")
     with Session() as db:
-        p = db.get(Profile, d["id"]); p.byok_provider, p.byok_key, p.byok_model = b.provider, key, model
+        p = db.get(Profile, d["id"]); p.byok_provider, p.byok_key, p.byok_model = b.provider, byok_crypto.encrypt(key), model
         log(db, f"AI key saved for {d['u']} ({b.provider})"); db.commit()
         return _view(p)
 

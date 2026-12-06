@@ -2,7 +2,7 @@
 import os, re
 from fastapi import HTTPException, Request
 from ..db import Session, Profile
-from . import supabase_auth
+from . import secrets, supabase_auth
 
 RANK = {"viewer": 1, "analyst": 2, "admin": 3}
 OPEN = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/register"}
@@ -52,7 +52,7 @@ def stored_byok(request: Request) -> dict | None:
     if not d: return None
     with Session() as db: p = db.get(Profile, d["id"])
     if not p or not p.byok_key: return None
-    return {"provider": p.byok_provider, "key": p.byok_key, "model": p.byok_model or None}
+    return {"provider": p.byok_provider, "key": secrets.decrypt(p.byok_key), "model": p.byok_model or None}
 
 def guard(request: Request):
     p = request.url.path

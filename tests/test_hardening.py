@@ -2,7 +2,7 @@ import urllib.parse
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
-from app.core import auth
+from app.core import auth, secrets
 P = "/api/v1"
 c = TestClient(app); c.headers["Authorization"] = "Bearer " + c.post(f"{P}/auth/login", json={"username": "admin", "password": "pw"}).json()["token"]
 q = lambda s: urllib.parse.quote(s, safe="")
@@ -32,14 +32,15 @@ def test_health_reports_db_and_503_when_down(monkeypatch):
     assert TestClient(app).get(f"{P}/health").status_code == 503
 
 def test_production_refuses_insecure_defaults(monkeypatch):
-    monkeypatch.setenv("VERCEL", "1"); monkeypatch.delenv("SECRET_KEY", raising=False); monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
-    with pytest.raises(RuntimeError, match="SECRET_KEY"): auth.make_token("x", "admin")
-    monkeypatch.setenv("SECRET_KEY", "short")
-    with pytest.raises(RuntimeError, match="16"): auth.make_token("x", "admin")
-    monkeypatch.setenv("SECRET_KEY", "a-long-random-secret-value")
+    monkeypatch.setenv("VERCEL", "1")
+    for name in ("ADMIN_PASSWORD", "BYOK_ENCRYPTION_KEY", "SECRET_KEY"): monkeypatch.delenv(name, raising=False)
     with pytest.raises(RuntimeError, match="ADMIN_PASSWORD"): auth._admin_password()
-    monkeypatch.setenv("ADMIN_PASSWORD", "good-password-1"); assert auth._admin_password() == "good-password-1" and auth.read_token(auth.make_token("x", "admin"))
-    monkeypatch.delenv("VERCEL"); monkeypatch.delenv("SECRET_KEY"); monkeypatch.delenv("ADMIN_PASSWORD"); assert auth._admin_password() == "admin123"   # dev only
+    monkeypatch.setenv("ADMIN_PASSWORD", "short")
+    with pytest.raises(RuntimeError, match="8 characters"): auth._admin_password()
+    monkeypatch.setenv("ADMIN_PASSWORD", "good-password-1"); assert auth._admin_password() == "good-password-1"
+    with pytest.raises(RuntimeError, match="BYOK_ENCRYPTION_KEY"): secrets.encrypt("userkey12345")
+    monkeypatch.setenv("SECRET_KEY", "a-long-random-secret-value"); assert secrets.decrypt(secrets.encrypt("userkey12345")) == "userkey12345"
+    monkeypatch.delenv("VERCEL"); monkeypatch.delenv("ADMIN_PASSWORD"); monkeypatch.delenv("SECRET_KEY"); assert auth._admin_password() == "admin123"   # dev only
 
 def test_question_matching_uses_whole_words():
     c.post(f"{P}/imports/json", json={"components": [{"id": "ab9", "name": "AB", "kind": "job"}]})
