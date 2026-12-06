@@ -58,4 +58,10 @@ class User(Base):
 class Setting(Base):
     __tablename__ = "settings"
     key = Column(String, primary_key=True); value = Column(JSON)
+class Profile(Base):
+    __tablename__ = "profiles"
+    id = Column(String, primary_key=True)   # Supabase Auth user id
+    username = Column(String, unique=True, nullable=False); email = Column(String, default="")
+    role = Column(String, default="viewer"); display_name = Column(String, default="")
+    byok_provider = Column(String, default=""); byok_key = Column(String, default=""); byok_model = Column(String, default="")
 if os.getenv("AUTO_CREATE", "1") == "1": Base.metadata.create_all(engine)   # Docker/Postgres uses Alembic instead
