@@ -2,6 +2,7 @@ import re
 from fastapi import APIRouter, HTTPException, Request
 from app.db import Session, Finding, engine as dbe
 from app.services import engine as eng, ai
+from app.core import auth
 from app.services.ai import ask_llm, byok_from
 from app.repositories import graph
 router = APIRouter()

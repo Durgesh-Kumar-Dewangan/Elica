@@ -34,13 +34,13 @@ def test_auth_and_permissions():
     assert TestClient(app).get(f"{P}/components").status_code == 401
     assert TestClient(app).post(f"{P}/auth/login", json={"username": "admin", "password": "bad"}).status_code == 401
     assert TestClient(app).get(f"{P}/health").status_code == 200
-    assert c.post(f"{P}/auth/users", json={"username": "v", "password": "p", "role": "viewer"}).status_code == 200
-    assert c.post(f"{P}/auth/users", json={"username": "a", "password": "p", "role": "analyst"}).status_code == 200
-    assert c.post(f"{P}/auth/users", json={"username": "x", "password": "p", "role": "root"}).status_code == 422
-    v, a = client("v", "p"), client("a", "p")
+    assert c.post(f"{P}/auth/users", json={"username": "viewer1", "email": "viewer1@example.com", "password": "p", "role": "viewer"}).status_code == 200
+    assert c.post(f"{P}/auth/users", json={"username": "analyst1", "email": "analyst1@example.com", "password": "p", "role": "analyst"}).status_code == 200
+    assert c.post(f"{P}/auth/users", json={"username": "badrole1", "email": "badrole1@example.com", "password": "p", "role": "root"}).status_code == 422
+    v, a = client("viewer1", "p"), client("analyst1", "p")
     assert v.get(f"{P}/components").status_code == 200 and v.post(f"{P}/drift/scans", json={}).status_code == 403
     assert a.post(f"{P}/drift/scans", json={}).status_code == 200 and a.post(f"{P}/remediation/tasks/1/approve").status_code == 403
-    assert a.post(f"{P}/auth/users", json={"username": "q", "password": "p"}).status_code == 403
+    assert a.post(f"{P}/auth/users", json={"username": "noperm1", "email": "noperm1@example.com", "password": "p"}).status_code == 403
 
 def test_end_to_end_drift_remediation():
     assert c.post(f"{P}/drift/scans", json={}).json()["findings"] >= 6
